@@ -1,0 +1,148 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #eff6ff;
+  color: #0f172a;
+  padding: 1.5rem 1rem;
+}
+
+.backgroundLayer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at top, rgba(59, 130, 246, 0.1), transparent 48%),
+    radial-gradient(circle at bottom, rgba(59, 130, 246, 0.08), transparent 44%);
+}
+
+.shell {
+  position: relative;
+  margin: 0 auto;
+  min-height: calc(100vh - 3rem);
+  width: 100%;
+  max-width: 56rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  width: 100%;
+  max-width: 36rem;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 1.75rem;
+  text-align: center;
+  box-shadow:
+    0 25px 50px -12px rgb(15 23 42 / 0.25),
+    0 0 0 1px rgb(15 23 42 / 0.04);
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.title {
+  margin-top: 0.75rem;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.subtitle {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.signInButton {
+  margin-top: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 0;
+  background: rgb(16 185 129 / 0.2);
+  padding: 0.75rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #065f46;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+}
+
+.signInButton:hover {
+  background: rgb(16 185 129 / 0.35);
+}
+
+.signInButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(110 231 183 / 0.6);
+}
+
+.signInButton:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.errorMessage {
+  margin-top: 0.875rem;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding-inline: 1.5rem;
+  }
+
+  .card {
+    padding: 2.5rem;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .subtitle {
+    font-size: 1rem;
+  }
+}
+
+:global(html.dark) .page {
+  background: #070f24;
+  color: #f8fafc;
+}
+
+:global(html.dark) .backgroundLayer {
+  background:
+    radial-gradient(circle at top, rgba(96, 165, 250, 0.14), transparent 48%),
+    radial-gradient(circle at bottom, rgba(96, 165, 250, 0.12), transparent 44%);
+}
+
+:global(html.dark) .card {
+  border-color: rgb(255 255 255 / 0.1);
+  background: #000000;
+  box-shadow:
+    0 30px 60px -24px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+:global(html.dark) .eyebrow,
+:global(html.dark) .subtitle {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .signInButton {
+  color: #d1fae5;
+}
+
+:global(html.dark) .errorMessage {
+  color: #fca5a5;
+}

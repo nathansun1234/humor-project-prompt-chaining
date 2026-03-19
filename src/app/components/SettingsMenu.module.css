@@ -1,0 +1,258 @@
+.root {
+  pointer-events: none;
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.backdrop {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  opacity: 0;
+  background: transparent;
+  backdrop-filter: blur(1.5px);
+  transition: opacity 0.2s ease;
+}
+
+.backdropOpen {
+  opacity: 1;
+  background: rgb(15 23 42 / 0.03);
+}
+
+.menuButton {
+  pointer-events: auto;
+  position: relative;
+  z-index: 130;
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #334155;
+  box-shadow:
+    0 10px 25px -10px rgb(15 23 42 / 0.35),
+    0 0 0 1px rgb(100 116 139 / 0.25);
+  transition: background-color 0.2s ease;
+}
+
+.menuButton:hover {
+  background: #f8fafc;
+}
+
+.menuButton:focus-visible {
+  outline: none;
+  box-shadow:
+    0 10px 25px -10px rgb(15 23 42 / 0.35),
+    0 0 0 2px rgb(59 130 246 / 0.35);
+}
+
+.menuIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.panel {
+  pointer-events: none;
+  position: relative;
+  z-index: 130;
+  margin-top: 0.5rem;
+  width: 15rem;
+  max-width: calc(100vw - 2rem);
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  background: #ffffff;
+  padding: 1rem;
+  box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.35);
+  opacity: 0;
+  transform: translateY(-0.25rem) scale(0.95);
+  transform-origin: top right;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.panelOpen {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.themeOptionsRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.toggleLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.themeSegmentTrack {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  background: rgb(226 232 240 / 0.9);
+  padding: 0.2rem;
+  box-shadow: 0 8px 20px -16px rgb(15 23 42 / 0.42);
+}
+
+.themeSegmentGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--theme-option-count, 3), minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 2rem;
+}
+
+.themeSegmentThumb {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--theme-option-count, 3));
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow:
+    0 8px 14px -12px rgb(15 23 42 / 0.38),
+    inset 0 0 0 1px rgb(15 23 42 / 0.08);
+  transition: transform 250ms cubic-bezier(0.2, 0.78, 0.18, 1);
+}
+
+.themeSegmentButton {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 0.35rem 0.28rem;
+  cursor: pointer;
+  transition: color 180ms ease;
+  text-align: center;
+}
+
+.themeSegmentButtonActive {
+  color: #0f172a;
+}
+
+.signOutButton {
+  margin-top: 1rem;
+  width: 100%;
+  border: 0;
+  border-radius: 0.75rem;
+  background: rgb(244 63 94 / 0.2);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #9f1239;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.signOutButton:hover {
+  background: rgb(244 63 94 / 0.35);
+}
+
+.signOutButton:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.userEmail {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.profileId {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .root {
+    top: 1.5rem;
+    right: 1.5rem;
+  }
+}
+
+:global(html.dark) .backdropOpen {
+  background: rgb(0 0 0 / 0.08);
+}
+
+:global(html.dark) .menuButton {
+  border-color: rgb(255 255 255 / 0.15);
+  background: #000000;
+  color: #f5f5f5;
+  box-shadow:
+    0 10px 25px -10px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+:global(html.dark) .menuButton:hover {
+  background: #0d0d0d;
+}
+
+:global(html.dark) .panel {
+  border-color: rgb(255 255 255 / 0.15);
+  background: #000000;
+}
+
+:global(html.dark) .toggleLabel {
+  color: #f5f5f5;
+}
+
+:global(html.dark) .themeSegmentTrack {
+  border-color: rgb(255 255 255 / 0.15);
+  background: rgb(30 30 36 / 0.82);
+}
+
+:global(html.dark) .themeSegmentThumb {
+  background: #050505;
+  box-shadow:
+    0 10px 22px -12px rgb(0 0 0 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+:global(html.dark) .themeSegmentButton {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .themeSegmentButtonActive {
+  color: #f8fafc;
+}
+
+:global(html.dark) .signOutButton {
+  color: #ffe4e6;
+}
+
+:global(html.dark) .userEmail {
+  color: #d4d4d8;
+}
+
+:global(html.dark) .profileId {
+  color: #a1a1aa;
+}

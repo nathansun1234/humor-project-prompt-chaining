@@ -1,0 +1,579 @@
+.root {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stackPanels {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.messageStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.statusMessage,
+.errorMessage {
+  margin: 0;
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.statusMessage {
+  border: 1px solid #bfdbfe;
+  background: rgb(219 234 254 / 0.55);
+  color: #1e3a8a;
+}
+
+.statusMessageLoading {
+  text-align: center;
+}
+
+.errorMessage {
+  border: 1px solid rgb(248 113 113 / 0.45);
+  background: rgb(248 113 113 / 0.13);
+  color: #991b1b;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.panel {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.9);
+  padding: 1rem;
+  box-shadow:
+    0 20px 42px -24px rgb(15 23 42 / 0.4),
+    0 0 0 1px rgb(255 255 255 / 0.3) inset;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.panelSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+.panelColumn {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.fillHeightColumn {
+  min-height: 0;
+}
+
+.columnTitle {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #1e3a8a;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.titleWithInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.sectionNote {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.noteWithInfo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.noteWithInfo .sectionNote {
+  flex: 1 1 auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  border: 1px solid #dbeafe;
+  border-radius: 0.85rem;
+  background: #f8fbff;
+  padding: 0.75rem;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #1e3a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0.48rem 0.58rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #94a3b8;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 3.7rem;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: none;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgb(96 165 250 / 0.35);
+}
+
+.formActions,
+.stepActionsInline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.48rem 0.68rem;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.primaryButton {
+  background: rgb(37 99 235 / 0.18);
+  color: #1d4ed8;
+}
+
+.primaryButton:hover {
+  background: rgb(37 99 235 / 0.3);
+}
+
+.secondaryButton {
+  background: rgb(148 163 184 / 0.2);
+  color: #334155;
+}
+
+.secondaryButton:hover {
+  background: rgb(148 163 184 / 0.34);
+}
+
+.dangerButton {
+  background: rgb(239 68 68 / 0.18);
+  color: #b91c1c;
+}
+
+.dangerButton:hover {
+  background: rgb(239 68 68 / 0.32);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flavorList,
+.stepList,
+.generatedList,
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  padding-right: 0.12rem;
+}
+
+.flavorList,
+.stepList {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.generatedList,
+.historyList {
+  max-height: 26rem;
+}
+
+.flavorRow {
+  border: 1px solid #dbeafe;
+  border-radius: 0.75rem;
+  background: #f8fbff;
+  color: inherit;
+  text-align: left;
+  padding: 0.6rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.flavorRow:hover {
+  background: #eef6ff;
+}
+
+.flavorRowSelected {
+  border-color: #60a5fa;
+  background: #e9f2ff;
+}
+
+.flavorMain {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.flavorSub,
+.flavorId {
+  font-size: 0.76rem;
+  color: #475569;
+}
+
+.gridFields {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.stepCard,
+.generatedCard,
+.historyCard {
+  border: 1px solid #dbeafe;
+  border-radius: 0.75rem;
+  background: #f8fbff;
+  padding: 0.68rem;
+}
+
+.stepHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.stepMeta,
+.historyMeta,
+.generatedLabel {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #475569;
+}
+
+.generatedLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.generatedText {
+  margin-top: 0.3rem;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.historyText {
+  margin-top: 0.35rem;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 11rem;
+  overflow-y: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.55rem;
+  background: #ffffff;
+  padding: 0.45rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.previewImage {
+  width: 100%;
+  max-height: 13rem;
+  object-fit: contain;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.emptyText,
+.loadingText {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.infoHintRoot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.infoIconButton {
+  border: 1px solid #bfdbfe;
+  border-radius: 9999px;
+  height: 1.05rem;
+  width: 1.05rem;
+  padding: 0;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+}
+
+.infoIconButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(96 165 250 / 0.45);
+}
+
+.infoTooltip {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  z-index: 180;
+  width: min(19rem, 75vw);
+  border: 1px solid #cbd5e1;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  box-shadow: 0 20px 34px -24px rgb(15 23 42 / 0.65);
+  padding: 0.5rem 0.6rem;
+  color: #1e293b;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-0.15rem);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.infoTooltipLeft {
+  left: 0;
+}
+
+.infoTooltipRight {
+  right: 0;
+}
+
+.infoHintRoot:hover .infoTooltip,
+.infoHintRoot:focus-within .infoTooltip {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (min-width: 900px) {
+  .gridTwo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gridFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panelSplit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+:global(html.dark) .panel {
+  border-color: rgb(255 255 255 / 0.15);
+  background: rgb(3 7 18 / 0.88);
+  box-shadow:
+    0 25px 45px -30px rgb(0 0 0 / 0.9),
+    0 0 0 1px rgb(255 255 255 / 0.07) inset;
+}
+
+:global(html.dark) .panelTitle,
+:global(html.dark) .generatedText,
+:global(html.dark) .historyText {
+  color: #e2e8f0;
+}
+
+:global(html.dark) .sectionNote,
+:global(html.dark) .flavorSub,
+:global(html.dark) .flavorId,
+:global(html.dark) .stepMeta,
+:global(html.dark) .historyMeta,
+:global(html.dark) .generatedLabel,
+:global(html.dark) .emptyText,
+:global(html.dark) .loadingText {
+  color: #94a3b8;
+}
+
+:global(html.dark) .statusMessage {
+  border-color: rgb(59 130 246 / 0.5);
+  background: rgb(30 64 175 / 0.26);
+  color: #bfdbfe;
+}
+
+:global(html.dark) .errorMessage {
+  border-color: rgb(248 113 113 / 0.55);
+  background: rgb(185 28 28 / 0.23);
+  color: #fecaca;
+}
+
+:global(html.dark) .form,
+:global(html.dark) .flavorRow,
+:global(html.dark) .stepCard,
+:global(html.dark) .generatedCard,
+:global(html.dark) .historyCard {
+  border-color: rgb(255 255 255 / 0.14);
+  background: #0a1324;
+}
+
+:global(html.dark) .flavorRowSelected {
+  border-color: rgb(96 165 250 / 0.85);
+  background: #10254a;
+}
+
+:global(html.dark) .flavorMain,
+:global(html.dark) .stepTitle,
+:global(html.dark) .fieldLabel,
+:global(html.dark) .columnTitle {
+  color: #93c5fd;
+}
+
+:global(html.dark) .input,
+:global(html.dark) .select,
+:global(html.dark) .textarea,
+:global(html.dark) .previewImage,
+:global(html.dark) .historyText {
+  border-color: rgb(255 255 255 / 0.2);
+  background: #030712;
+  color: #e2e8f0;
+}
+
+:global(html.dark) .input::placeholder,
+:global(html.dark) .textarea::placeholder {
+  color: #64748b;
+}
+
+:global(html.dark) .input:focus-visible,
+:global(html.dark) .select:focus-visible,
+:global(html.dark) .textarea:focus-visible {
+  border-color: rgb(96 165 250 / 0.95);
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 0.45);
+}
+
+:global(html.dark) .primaryButton {
+  background: rgb(59 130 246 / 0.3);
+  color: #bfdbfe;
+}
+
+:global(html.dark) .primaryButton:hover {
+  background: rgb(59 130 246 / 0.45);
+}
+
+:global(html.dark) .secondaryButton {
+  background: rgb(148 163 184 / 0.2);
+  color: #e2e8f0;
+}
+
+:global(html.dark) .secondaryButton:hover {
+  background: rgb(148 163 184 / 0.32);
+}
+
+:global(html.dark) .dangerButton {
+  background: rgb(248 113 113 / 0.24);
+  color: #fecaca;
+}
+
+:global(html.dark) .dangerButton:hover {
+  background: rgb(248 113 113 / 0.34);
+}
+
+:global(html.dark) .infoIconButton {
+  border-color: rgb(96 165 250 / 0.55);
+  background: rgb(37 99 235 / 0.22);
+  color: #bfdbfe;
+}
+
+:global(html.dark) .infoTooltip {
+  border-color: rgb(255 255 255 / 0.2);
+  background: #020817;
+  color: #cbd5e1;
+  box-shadow: 0 24px 44px -28px rgb(0 0 0 / 0.9);
+}
