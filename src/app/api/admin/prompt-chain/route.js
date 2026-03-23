@@ -190,7 +190,12 @@ async function listTestImages(supabase) {
   return NextResponse.json({ images: Array.isArray(data) ? data : [] });
 }
 
-async function createFlavor(supabase, payload) {
+async function createFlavor(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const description = toDisplayText(payload?.description);
   const slug = toDisplayText(payload?.slug);
 
@@ -203,7 +208,8 @@ async function createFlavor(supabase, payload) {
     .insert({
       description,
       slug,
-      created_datetime_utc: new Date().toISOString(),
+      created_by_user_id: normalizedActorUserId,
+      modified_by_user_id: normalizedActorUserId,
     })
     .select('id,created_datetime_utc,description,slug')
     .single();
@@ -215,7 +221,12 @@ async function createFlavor(supabase, payload) {
   return NextResponse.json({ flavor: data });
 }
 
-async function updateFlavor(supabase, payload) {
+async function updateFlavor(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const id = toDisplayText(payload?.id);
   if (!id) {
     return NextResponse.json({ error: 'Flavor id is required.' }, { status: 400 });
@@ -236,6 +247,8 @@ async function updateFlavor(supabase, payload) {
   if (Object.keys(values).length === 0) {
     return NextResponse.json({ error: 'At least one field is required.' }, { status: 400 });
   }
+
+  values.modified_by_user_id = normalizedActorUserId;
 
   const { data, error } = await supabase
     .from('humor_flavors')
@@ -336,7 +349,12 @@ async function buildStepValues(payload, supabase) {
   return values;
 }
 
-async function createStep(supabase, payload) {
+async function createStep(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   let values;
 
   try {
@@ -349,7 +367,8 @@ async function createStep(supabase, payload) {
     .from('humor_flavor_steps')
     .insert({
       ...values,
-      created_datetime_utc: new Date().toISOString(),
+      created_by_user_id: normalizedActorUserId,
+      modified_by_user_id: normalizedActorUserId,
     })
     .select(
       'id,created_datetime_utc,humor_flavor_id,llm_temperature,order_by,llm_input_type_id,llm_output_type_id,llm_model_id,humor_flavor_step_type_id,llm_system_prompt,llm_user_prompt,description'
@@ -363,7 +382,12 @@ async function createStep(supabase, payload) {
   return NextResponse.json({ step: data });
 }
 
-async function updateStep(supabase, payload) {
+async function updateStep(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const id = toDisplayText(payload?.id);
   if (!id) {
     return NextResponse.json({ error: 'Step id is required.' }, { status: 400 });
@@ -435,6 +459,8 @@ async function updateStep(supabase, payload) {
     return NextResponse.json({ error: 'At least one field is required.' }, { status: 400 });
   }
 
+  values.modified_by_user_id = normalizedActorUserId;
+
   const { data, error } = await supabase
     .from('humor_flavor_steps')
     .update(values)
@@ -468,7 +494,12 @@ async function deleteStep(supabase, stepId) {
   return NextResponse.json({ id: stepId });
 }
 
-async function reorderSteps(supabase, payload) {
+async function reorderSteps(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const flavorId = toDisplayText(payload?.flavorId);
   if (!flavorId) {
     return NextResponse.json({ error: 'flavorId is required.' }, { status: 400 });
@@ -506,7 +537,7 @@ async function reorderSteps(supabase, payload) {
     const stepId = orderedStepIds[index];
     const { error } = await supabase
       .from('humor_flavor_steps')
-      .update({ order_by: index + 1 })
+      .update({ order_by: index + 1, modified_by_user_id: normalizedActorUserId })
       .eq('id', stepId)
       .eq('humor_flavor_id', flavorId);
 
@@ -637,7 +668,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const { supabase, errorResponse } = await getAuthorizedContext();
+  const { supabase, user, errorResponse } = await getAuthorizedContext();
   if (errorResponse) {
     return errorResponse;
   }
@@ -655,15 +686,15 @@ export async function POST(request) {
   }
 
   if (resource === 'flavors') {
-    return createFlavor(supabase, payload);
+    return createFlavor(supabase, payload, user?.id);
   }
 
   if (resource === 'steps') {
-    return createStep(supabase, payload);
+    return createStep(supabase, payload, user?.id);
   }
 
   if (resource === 'reorder-steps') {
-    return reorderSteps(supabase, payload);
+    return reorderSteps(supabase, payload, user?.id);
   }
 
   if (resource === 'test-captions') {
@@ -674,7 +705,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
-  const { supabase, errorResponse } = await getAuthorizedContext();
+  const { supabase, user, errorResponse } = await getAuthorizedContext();
   if (errorResponse) {
     return errorResponse;
   }
@@ -692,11 +723,11 @@ export async function PATCH(request) {
   }
 
   if (resource === 'flavors') {
-    return updateFlavor(supabase, payload);
+    return updateFlavor(supabase, payload, user?.id);
   }
 
   if (resource === 'steps') {
-    return updateStep(supabase, payload);
+    return updateStep(supabase, payload, user?.id);
   }
 
   return NextResponse.json({ error: 'Unsupported resource.' }, { status: 400 });
