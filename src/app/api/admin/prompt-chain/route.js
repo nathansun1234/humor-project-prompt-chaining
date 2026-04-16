@@ -10,6 +10,15 @@ function toDisplayText(value) {
   return normalizedValue.length > 0 ? normalizedValue : null;
 }
 
+function slugify(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
 function parseInteger(value, fieldLabel) {
   const normalizedValue = toDisplayText(value);
   if (!normalizedValue) {
@@ -190,6 +199,68 @@ async function listTestImages(supabase) {
   return NextResponse.json({ images: Array.isArray(data) ? data : [] });
 }
 
+async function ensureUniqueFlavorDescription(supabase, rawDescription) {
+  const baseDescription = toDisplayText(rawDescription);
+  if (!baseDescription) {
+    throw new Error('description is required.');
+  }
+
+  let candidate = baseDescription;
+  let suffix = 2;
+
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    const { data, error } = await supabase
+      .from('humor_flavors')
+      .select('id')
+      .eq('description', candidate)
+      .limit(1);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return candidate;
+    }
+
+    candidate = `${baseDescription} (${suffix})`;
+    suffix += 1;
+  }
+
+  throw new Error('Could not generate a unique flavor name.');
+}
+
+async function ensureUniqueFlavorSlug(supabase, rawSlug) {
+  const baseSlug = slugify(rawSlug);
+  if (!baseSlug) {
+    throw new Error('slug is required.');
+  }
+
+  let candidate = baseSlug;
+  let suffix = 2;
+
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    const { data, error } = await supabase
+      .from('humor_flavors')
+      .select('id')
+      .eq('slug', candidate)
+      .limit(1);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return candidate;
+    }
+
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+
+  throw new Error('Could not generate a unique flavor slug.');
+}
+
 async function createFlavor(supabase, payload, actorUserId) {
   const normalizedActorUserId = toDisplayText(actorUserId);
   if (!normalizedActorUserId) {
@@ -219,6 +290,104 @@ async function createFlavor(supabase, payload, actorUserId) {
   }
 
   return NextResponse.json({ flavor: data });
+}
+
+async function duplicateFlavorWithSteps(supabase, payload, actorUserId) {
+  const normalizedActorUserId = toDisplayText(actorUserId);
+  if (!normalizedActorUserId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const sourceFlavorId = toDisplayText(payload?.sourceFlavorId ?? payload?.flavorId ?? payload?.id);
+  if (!sourceFlavorId) {
+    return NextResponse.json({ error: 'sourceFlavorId is required.' }, { status: 400 });
+  }
+
+  const { data: sourceFlavor, error: sourceFlavorError } = await supabase
+    .from('humor_flavors')
+    .select('id,description,slug')
+    .eq('id', sourceFlavorId)
+    .maybeSingle();
+
+  if (sourceFlavorError) {
+    return NextResponse.json({ error: sourceFlavorError.message }, { status: 400 });
+  }
+
+  if (!sourceFlavor?.id) {
+    return NextResponse.json({ error: 'The source flavor was not found.' }, { status: 404 });
+  }
+
+  const fallbackDescription =
+    `${toDisplayText(sourceFlavor.description) ?? toDisplayText(sourceFlavor.slug) ?? 'humor flavor'} Copy`;
+  const requestedDescription = toDisplayText(payload?.description) ?? fallbackDescription;
+  const requestedSlug = toDisplayText(payload?.slug) ?? slugify(requestedDescription);
+
+  let uniqueDescription;
+  let uniqueSlug;
+
+  try {
+    uniqueDescription = await ensureUniqueFlavorDescription(supabase, requestedDescription);
+    uniqueSlug = await ensureUniqueFlavorSlug(supabase, requestedSlug);
+  } catch (error) {
+    return NextResponse.json({ error: error?.message ?? 'Could not create a unique flavor name.' }, { status: 400 });
+  }
+
+  const { data: duplicatedFlavor, error: duplicateFlavorError } = await supabase
+    .from('humor_flavors')
+    .insert({
+      description: uniqueDescription,
+      slug: uniqueSlug,
+      created_by_user_id: normalizedActorUserId,
+      modified_by_user_id: normalizedActorUserId,
+    })
+    .select('id,created_datetime_utc,description,slug')
+    .single();
+
+  if (duplicateFlavorError) {
+    return NextResponse.json({ error: duplicateFlavorError.message }, { status: 400 });
+  }
+
+  const { data: sourceSteps, error: sourceStepsError } = await supabase
+    .from('humor_flavor_steps')
+    .select(
+      'llm_temperature,order_by,llm_input_type_id,llm_output_type_id,llm_model_id,humor_flavor_step_type_id,llm_system_prompt,llm_user_prompt,description'
+    )
+    .eq('humor_flavor_id', sourceFlavorId)
+    .order('order_by', { ascending: true });
+
+  if (sourceStepsError) {
+    return NextResponse.json({ error: sourceStepsError.message }, { status: 400 });
+  }
+
+  const stepsToInsert = (sourceSteps ?? []).map((step) => ({
+    humor_flavor_id: duplicatedFlavor.id,
+    llm_temperature: step.llm_temperature,
+    order_by: step.order_by,
+    llm_input_type_id: step.llm_input_type_id,
+    llm_output_type_id: step.llm_output_type_id,
+    llm_model_id: step.llm_model_id,
+    humor_flavor_step_type_id: step.humor_flavor_step_type_id,
+    llm_system_prompt: step.llm_system_prompt,
+    llm_user_prompt: step.llm_user_prompt,
+    description: step.description,
+    created_by_user_id: normalizedActorUserId,
+    modified_by_user_id: normalizedActorUserId,
+  }));
+
+  if (stepsToInsert.length > 0) {
+    const { error: duplicatedStepsError } = await supabase
+      .from('humor_flavor_steps')
+      .insert(stepsToInsert);
+
+    if (duplicatedStepsError) {
+      return NextResponse.json({ error: duplicatedStepsError.message }, { status: 400 });
+    }
+  }
+
+  return NextResponse.json({
+    flavor: duplicatedFlavor,
+    copiedStepCount: stepsToInsert.length,
+  });
 }
 
 async function updateFlavor(supabase, payload, actorUserId) {
@@ -691,6 +860,10 @@ export async function POST(request) {
 
   if (resource === 'steps') {
     return createStep(supabase, payload, user?.id);
+  }
+
+  if (resource === 'duplicate-flavor') {
+    return duplicateFlavorWithSteps(supabase, payload, user?.id);
   }
 
   if (resource === 'reorder-steps') {

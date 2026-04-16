@@ -87,7 +87,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
-  width: min(calc(100vw - 2rem), 28rem);
+  width: min(calc(100vw - 1rem), 50rem);
 }
 
 .modeSegmentTrack {
@@ -137,6 +137,7 @@
   cursor: pointer;
   transition: color 180ms ease;
   text-align: center;
+  white-space: nowrap;
 }
 
 .modeSegmentButtonActive {
@@ -395,7 +396,7 @@
 
   .modeMenuRoot {
     top: 1.5rem;
-    width: min(calc(100vw - 2rem), 28rem);
+    width: min(calc(100vw - 3rem), 50rem);
   }
 
   .modeSegmentGrid {
