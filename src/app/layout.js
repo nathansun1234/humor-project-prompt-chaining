@@ -1,5 +1,6 @@
 import "./globals.css";
 
+
 export const metadata = {
   title: "prompt-chaining",
   description: "humorproject admin app",
