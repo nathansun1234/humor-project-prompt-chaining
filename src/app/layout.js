@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "humorproject-admin",
+  title: "prompt-chaining",
   description: "humorproject admin app",
 };
 
