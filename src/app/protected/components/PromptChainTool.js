@@ -163,6 +163,8 @@ export default function PromptChainTool() {
   const [flavors, setFlavors] = useState([]);
   const [selectedFlavorId, setSelectedFlavorId] = useState('');
   const [steps, setSteps] = useState([]);
+  const [stepBaselineById, setStepBaselineById] = useState({});
+  const [stepOrderBaselineIds, setStepOrderBaselineIds] = useState([]);
   const [stepDraftsById, setStepDraftsById] = useState({});
   const [captionHistory, setCaptionHistory] = useState([]);
   const [testImages, setTestImages] = useState([]);
@@ -188,7 +190,6 @@ export default function PromptChainTool() {
   const [isSavingAllChanges, setIsSavingAllChanges] = useState(false);
   const [savingStepId, setSavingStepId] = useState('');
   const [deletingStepId, setDeletingStepId] = useState('');
-  const [reorderingStepId, setReorderingStepId] = useState('');
   const [isGeneratingCaptions, setIsGeneratingCaptions] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState('');
@@ -248,6 +249,8 @@ export default function PromptChainTool() {
   useEffect(() => {
     if (!selectedFlavorId) {
       setSteps([]);
+      setStepBaselineById({});
+      setStepOrderBaselineIds([]);
       setStepDraftsById({});
       setCaptionHistory([]);
       setGeneratedCaptions([]);
@@ -374,13 +377,18 @@ export default function PromptChainTool() {
       );
 
       const nextSteps = Array.isArray(payload?.steps) ? payload.steps : [];
+      const nextBaselineById = {};
       const nextDraftsById = {};
 
       for (const step of nextSteps) {
-        nextDraftsById[String(step.id)] = stepToDraft(step);
+        const stepId = String(step.id);
+        nextBaselineById[stepId] = step;
+        nextDraftsById[stepId] = stepToDraft(step);
       }
 
       setSteps(nextSteps);
+      setStepBaselineById(nextBaselineById);
+      setStepOrderBaselineIds(nextSteps.map((step) => String(step.id)));
       setStepDraftsById(nextDraftsById);
     } finally {
       setIsRefreshingSteps(false);
@@ -721,7 +729,7 @@ export default function PromptChainTool() {
     }
   }
 
-  async function handleMoveStep(stepId, direction) {
+  function handleMoveStep(stepId, direction) {
     if (!selectedFlavorId) {
       setErrorMessage('Select a humor flavor first.');
       return;
@@ -738,36 +746,21 @@ export default function PromptChainTool() {
     const [currentStep] = reorderedSteps.splice(index, 1);
     reorderedSteps.splice(nextIndex, 0, currentStep);
 
-    setReorderingStepId(stepId);
     setErrorMessage('');
+    setSteps(reorderedSteps.map((step, stepIndex) => ({ ...step, order_by: stepIndex + 1 })));
+    setStepDraftsById((previousDrafts) => {
+      const nextDrafts = { ...previousDrafts };
 
-    try {
-      const payload = await requestJson(
-        '/api/admin/prompt-chain',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            resource: 'reorder-steps',
-            flavorId: selectedFlavorId,
-            orderedStepIds: reorderedSteps.map((step) => String(step.id)),
-          }),
-        },
-        'Could not reorder humor flavor steps.'
-      );
+      reorderedSteps.forEach((step, stepIndex) => {
+        const nextStepId = String(step.id);
+        nextDrafts[nextStepId] = {
+          ...(nextDrafts[nextStepId] ?? stepToDraft(step)),
+          order_by: String(stepIndex + 1),
+        };
+      });
 
-      const nextSteps = Array.isArray(payload?.steps) ? payload.steps : [];
-      const nextDraftsById = {};
-      for (const step of nextSteps) {
-        nextDraftsById[String(step.id)] = stepToDraft(step);
-      }
-
-      setSteps(nextSteps);
-      setStepDraftsById(nextDraftsById);
-    } catch (error) {
-      setFieldError(error);
-    } finally {
-      setReorderingStepId('');
-    }
+      return nextDrafts;
+    });
   }
 
   async function handleGenerateCaptions() {
@@ -819,10 +812,15 @@ export default function PromptChainTool() {
     }
 
     const nextDraftsById = {};
-    for (const step of steps) {
+    const revertedSteps = stepOrderBaselineIds
+      .map((stepId) => stepBaselineById[stepId])
+      .filter(Boolean);
+
+    for (const step of revertedSteps) {
       nextDraftsById[String(step.id)] = stepToDraft(step);
     }
 
+    setSteps(revertedSteps);
     setStepDraftsById(nextDraftsById);
     setErrorMessage('');
   }
@@ -833,7 +831,7 @@ export default function PromptChainTool() {
       return;
     }
 
-    if (!hasFlavorFormChanges && dirtyStepIds.length === 0) {
+    if (!hasFlavorFormChanges && dirtyStepIds.length === 0 && !hasStepOrderChanges) {
       return;
     }
 
@@ -862,6 +860,21 @@ export default function PromptChainTool() {
             }),
           },
           'Could not update humor flavor.'
+        );
+      }
+
+      if (hasStepOrderChanges) {
+        await requestJson(
+          '/api/admin/prompt-chain',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              resource: 'reorder-steps',
+              flavorId: selectedFlavorId,
+              orderedStepIds: steps.map((step) => String(step.id)),
+            }),
+          },
+          'Could not reorder humor flavor steps.'
         );
       }
 
@@ -931,13 +944,17 @@ export default function PromptChainTool() {
     .map((step) => {
       const stepId = String(step.id);
       const draft = stepDraftsById[stepId] ?? stepToDraft(step);
-      const originalDraft = stepToDraft(step);
+      const originalDraft = stepToDraft(stepBaselineById[stepId] ?? step);
       const hasChanges = Object.keys(originalDraft).some((field) => draft[field] !== originalDraft[field]);
 
       return hasChanges ? stepId : null;
     })
     .filter(Boolean);
-  const hasAnyUnsavedChanges = hasFlavorFormChanges || dirtyStepIds.length > 0;
+  const currentStepOrderIds = steps.map((step) => String(step.id));
+  const hasStepOrderChanges =
+    currentStepOrderIds.length !== stepOrderBaselineIds.length ||
+    currentStepOrderIds.some((stepId, index) => stepId !== stepOrderBaselineIds[index]);
+  const hasAnyUnsavedChanges = hasFlavorFormChanges || dirtyStepIds.length > 0 || hasStepOrderChanges;
   const renderFlavorSelectorPanel = () => (
     <section className={`${styles.panel} ${styles.flavorSelectorPanel}`}>
       <div className={styles.panelHeader}>
@@ -1163,7 +1180,6 @@ export default function PromptChainTool() {
                       const hasStepChanges = dirtyStepIds.includes(stepId);
                       const isSaving = savingStepId === stepId;
                       const isDeleting = deletingStepId === stepId;
-                      const isReordering = reorderingStepId === stepId;
 
                       return (
                         <article key={stepId} className={styles.stepCard}>
@@ -1176,16 +1192,16 @@ export default function PromptChainTool() {
                             <button
                               type="button"
                               className={styles.secondaryButton}
-                              onClick={() => void handleMoveStep(stepId, 'up')}
-                              disabled={index === 0 || Boolean(reorderingStepId)}
+                              onClick={() => handleMoveStep(stepId, 'up')}
+                              disabled={index === 0}
                             >
                               ↑ Move Up
                             </button>
                             <button
                               type="button"
                               className={styles.secondaryButton}
-                              onClick={() => void handleMoveStep(stepId, 'down')}
-                              disabled={index === steps.length - 1 || Boolean(reorderingStepId)}
+                              onClick={() => handleMoveStep(stepId, 'down')}
+                              disabled={index === steps.length - 1}
                             >
                               ↓ Move Down
                             </button>
@@ -1296,7 +1312,7 @@ export default function PromptChainTool() {
                               type="button"
                               className={styles.primaryButton}
                               onClick={() => void handleSaveStep(stepId)}
-                              disabled={!hasStepChanges || isSaving || isDeleting || isReordering || isSavingAllChanges}
+                              disabled={!hasStepChanges || isSaving || isDeleting || isSavingAllChanges}
                             >
                               {isSaving ? 'Saving...' : 'Save Changes'}
                             </button>
@@ -1304,7 +1320,7 @@ export default function PromptChainTool() {
                               type="button"
                               className={styles.dangerButton}
                               onClick={() => void handleDeleteStep(stepId)}
-                              disabled={isSaving || isDeleting || isReordering}
+                              disabled={isSaving || isDeleting}
                             >
                               {isDeleting ? 'Deleting...' : 'Delete Step'}
                             </button>
