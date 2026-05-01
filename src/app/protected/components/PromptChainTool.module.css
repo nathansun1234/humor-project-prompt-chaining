@@ -107,6 +107,41 @@
   gap: 0.45rem;
 }
 
+.flavorSelectorPanel {
+  padding-right: 3.1rem;
+}
+
+.flavorSelectorPanel .panelHeader {
+  justify-content: flex-start;
+}
+
+.flavorSelectorPanel .panelHeaderActions {
+  width: 100%;
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.flavorSearchHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.flavorSearchHeader .fieldLabel,
+.flavorSearchHeader .sectionNote {
+  margin: 0;
+}
+
+.flavorSearchHeader .fieldLabel {
+  flex: 0 0 auto;
+}
+
+.flavorSearchHeader .sectionNote {
+  flex: 1 1 auto;
+  text-align: right;
+}
+
 .panelTitle {
   margin: 0;
   font-size: 1.05rem;
@@ -116,28 +151,10 @@
   color: #0f172a;
 }
 
-.titleWithInfo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
 .sectionNote {
   margin: 0;
   font-size: 0.8rem;
   color: #475569;
-}
-
-.noteWithInfo {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.45rem;
-}
-
-.noteWithInfo .sectionNote {
-  flex: 1 1 auto;
 }
 
 .selectedFlavorBubble {
@@ -163,6 +180,153 @@
   margin: 0;
   font-size: 0.85rem;
   color: #0f172a;
+}
+
+.currentFlavorButton {
+  position: fixed;
+  left: 50%;
+  top: 4.95rem;
+  z-index: 95;
+  width: min(calc(100vw - 1rem), 28rem);
+  border: 2px solid #2563eb;
+  border-radius: 9999px;
+  background: rgb(239 246 255 / 0.96);
+  box-shadow:
+    0 18px 36px -22px rgb(15 23 42 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.42) inset;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.62rem 0.9rem;
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.currentFlavorButton:hover {
+  border-color: #1d4ed8;
+  background: #ffffff;
+  box-shadow:
+    0 22px 42px -24px rgb(15 23 42 / 0.62),
+    0 0 0 1px rgb(255 255 255 / 0.5) inset;
+}
+
+.currentFlavorButton:focus-visible {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow:
+    0 22px 42px -24px rgb(15 23 42 / 0.62),
+    0 0 0 3px rgb(96 165 250 / 0.35);
+}
+
+.currentFlavorLabel,
+.currentFlavorValue {
+  min-width: 0;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.currentFlavorLabel {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.currentFlavorValue {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.floatingChangeActions {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 150;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  width: min(calc(100vw - 2rem), 32rem);
+  transform: translateX(-50%);
+}
+
+.saveAllChangesButton,
+.revertAllChangesButton {
+  border: 2px solid #2563eb;
+  border-radius: 9999px;
+  box-shadow:
+    0 18px 36px -20px rgb(15 23 42 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.42) inset;
+  padding: 0.72rem 1.15rem;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.saveAllChangesButton {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.revertAllChangesButton {
+  border-color: #ef4444;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.saveAllChangesButton:hover {
+  border-color: #1d4ed8;
+  background: #bfdbfe;
+  box-shadow:
+    0 22px 42px -22px rgb(15 23 42 / 0.65),
+    0 0 0 1px rgb(255 255 255 / 0.5) inset;
+}
+
+.revertAllChangesButton:hover {
+  border-color: #dc2626;
+  background: #fecaca;
+  box-shadow:
+    0 22px 42px -22px rgb(15 23 42 / 0.65),
+    0 0 0 1px rgb(255 255 255 / 0.5) inset;
+}
+
+.saveAllChangesButton:focus-visible,
+.revertAllChangesButton:focus-visible {
+  outline: none;
+  box-shadow:
+    0 22px 42px -22px rgb(15 23 42 / 0.65),
+    0 0 0 3px rgb(96 165 250 / 0.35);
+}
+
+.saveAllChangesButton:disabled,
+.revertAllChangesButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+  .currentFlavorButton {
+    top: 5.95rem;
+    width: min(calc(100vw - 3rem), 28rem);
+  }
+
+  .floatingChangeActions {
+    bottom: 1.5rem;
+  }
 }
 
 .form {
@@ -209,7 +373,7 @@
 }
 
 .textarea {
-  resize: vertical;
+  resize: none;
   min-height: 3.7rem;
 }
 
@@ -228,6 +392,15 @@
   gap: 0.45rem;
 }
 
+.stepActionsInline {
+  justify-content: center;
+}
+
+.centeredFormActions,
+.stepSaveActions {
+  justify-content: center;
+}
+
 .primaryButton,
 .secondaryButton,
 .dangerButton {
@@ -244,6 +417,17 @@
 .fullWidthButton {
   width: 100%;
   text-align: center;
+}
+
+.testImageLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.testImageLabelRow .fieldLabel {
+  margin-right: auto;
 }
 
 .primaryButton {
@@ -349,6 +533,29 @@
   gap: 0.5rem;
 }
 
+.stepEditGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.stepFieldStack {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stepPromptDescription,
+.stepPromptSystem,
+.stepPromptUser {
+  min-height: 0;
+}
+
+.stepSaveActions {
+  padding-top: 0.65rem;
+}
+
 .stepCard,
 .generatedCard,
 .historyCard {
@@ -448,68 +655,6 @@
   color: #64748b;
 }
 
-.infoHintRoot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-}
-
-.infoIconButton {
-  border: 1px solid #bfdbfe;
-  border-radius: 9999px;
-  height: 1.05rem;
-  width: 1.05rem;
-  padding: 0;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1;
-  cursor: help;
-}
-
-.infoIconButton:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgb(96 165 250 / 0.45);
-}
-
-.infoTooltip {
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  z-index: 180;
-  width: min(19rem, 75vw);
-  border: 1px solid #cbd5e1;
-  border-radius: 0.65rem;
-  background: #ffffff;
-  box-shadow: 0 20px 34px -24px rgb(15 23 42 / 0.65);
-  padding: 0.5rem 0.6rem;
-  color: #1e293b;
-  font-size: 0.74rem;
-  line-height: 1.35;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-0.15rem);
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
-}
-
-.infoTooltipLeft {
-  left: 0;
-}
-
-.infoTooltipRight {
-  right: 0;
-}
-
-.infoHintRoot:hover .infoTooltip,
-.infoHintRoot:focus-within .infoTooltip {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
 .createStepModalRoot {
   position: fixed;
   inset: 0;
@@ -535,6 +680,52 @@
   width: min(52rem, 100%);
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
+}
+
+.flavorSelectorModalContainer {
+  position: relative;
+  z-index: 1;
+  width: min(52rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.flavorSelectorPanelWrap {
+  position: relative;
+}
+
+.modalCloseButton {
+  position: absolute;
+  top: 0.72rem;
+  right: 0.78rem;
+  z-index: 2;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.modalCloseButton:hover {
+  background: transparent;
+  color: #64748b;
+}
+
+.modalCloseButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(148 163 184 / 0.28);
 }
 
 .createStepModalPanel {
@@ -630,6 +821,46 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .stepEditGrid {
+    grid-template-columns: minmax(13rem, 0.62fr) minmax(0, 1.38fr);
+    align-items: stretch;
+  }
+
+  .stepTechnicalStack {
+    display: grid;
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+
+  .stepPromptStack {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) repeat(2, minmax(0, 2.5fr));
+  }
+
+  .stepPromptDescription,
+  .stepPromptSystem,
+  .stepPromptUser {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stepPromptDescription {
+    grid-row: 1;
+  }
+
+  .stepPromptSystem {
+    grid-row: 2;
+  }
+
+  .stepPromptUser {
+    grid-row: 3;
+  }
+
+  .stepPromptSystem .textarea,
+  .stepPromptUser .textarea {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   .panelSplit {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
@@ -702,6 +933,68 @@
   background: rgb(30 64 175 / 0.2);
 }
 
+:global(html.dark) .currentFlavorButton {
+  border-color: rgb(96 165 250 / 0.95);
+  background: rgb(15 23 42 / 0.96);
+  box-shadow:
+    0 22px 42px -20px rgb(0 0 0 / 0.86),
+    0 0 0 1px rgb(255 255 255 / 0.08) inset;
+}
+
+:global(html.dark) .currentFlavorButton:hover {
+  border-color: #bfdbfe;
+  background: #020817;
+}
+
+:global(html.dark) .currentFlavorLabel {
+  color: #93c5fd;
+}
+
+:global(html.dark) .currentFlavorValue {
+  color: #e2e8f0;
+}
+
+:global(html.dark) .saveAllChangesButton {
+  border-color: rgb(96 165 250 / 0.95);
+  color: #dbeafe;
+  box-shadow:
+    0 22px 42px -20px rgb(0 0 0 / 0.86),
+    0 0 0 1px rgb(255 255 255 / 0.08) inset;
+}
+
+:global(html.dark) .saveAllChangesButton {
+  background: rgb(30 64 175 / 0.72);
+}
+
+:global(html.dark) .revertAllChangesButton {
+  border-color: rgb(248 113 113 / 0.9);
+  background: rgb(127 29 29 / 0.72);
+  color: #fecaca;
+  box-shadow:
+    0 22px 42px -20px rgb(0 0 0 / 0.86),
+    0 0 0 1px rgb(255 255 255 / 0.08) inset;
+}
+
+:global(html.dark) .saveAllChangesButton:hover {
+  border-color: #bfdbfe;
+  background: rgb(30 64 175 / 0.9);
+}
+
+:global(html.dark) .revertAllChangesButton:hover {
+  border-color: #fecaca;
+  background: rgb(153 27 27 / 0.9);
+}
+
+:global(html.dark) .modalCloseButton {
+  background: transparent;
+  color: #64748b;
+}
+
+:global(html.dark) .modalCloseButton:hover {
+  background: transparent;
+  color: #cbd5e1;
+}
+
 :global(html.dark) .input,
 :global(html.dark) .select,
 :global(html.dark) .textarea,
@@ -749,19 +1042,6 @@
 
 :global(html.dark) .dangerButton:hover {
   background: rgb(248 113 113 / 0.34);
-}
-
-:global(html.dark) .infoIconButton {
-  border-color: rgb(96 165 250 / 0.55);
-  background: rgb(37 99 235 / 0.22);
-  color: #bfdbfe;
-}
-
-:global(html.dark) .infoTooltip {
-  border-color: rgb(255 255 255 / 0.2);
-  background: #020817;
-  color: #cbd5e1;
-  box-shadow: 0 24px 44px -28px rgb(0 0 0 / 0.9);
 }
 
 :global(html.dark) .createStepModalBackdrop {

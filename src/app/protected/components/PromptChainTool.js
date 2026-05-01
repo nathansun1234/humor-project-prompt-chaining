@@ -6,7 +6,6 @@ import pageStyles from '../protected.module.css';
 
 const CAPTION_TEXT_KEYS = ['caption', 'content', 'text', 'title', 'generated_caption', 'caption_text'];
 const MODE_OPTIONS = [
-  { id: 'select-add-humor-flavor', label: 'Select/Add Humor Flavor' },
   { id: 'modify-humor-flavor', label: 'Modify Humor Flavor' },
   { id: 'test-humor-flavor', label: 'Test Humor Flavor' },
 ];
@@ -153,27 +152,12 @@ async function requestJson(url, options = {}, fallbackErrorMessage = 'Request fa
   return response.json();
 }
 
-function InfoHint({ label, description, align = 'left' }) {
-  return (
-    <span className={styles.infoHintRoot}>
-      <button type="button" aria-label={label} className={styles.infoIconButton}>
-        i
-      </button>
-      <span
-        role="tooltip"
-        className={`${styles.infoTooltip} ${align === 'right' ? styles.infoTooltipRight : styles.infoTooltipLeft}`}
-      >
-        {description}
-      </span>
-    </span>
-  );
-}
-
 export default function PromptChainTool() {
   const modeTransitionTimeoutRef = useRef(null);
   const activeModalPanelRef = useRef(null);
   const createFlavorButtonRef = useRef(null);
   const duplicateFlavorButtonRef = useRef(null);
+  const flavorSelectorButtonRef = useRef(null);
   const selectImageButtonRef = useRef(null);
   const createStepButtonRef = useRef(null);
   const [flavors, setFlavors] = useState([]);
@@ -192,6 +176,7 @@ export default function PromptChainTool() {
   const [newStepForm, setNewStepForm] = useState(STEP_FORM_DEFAULTS);
 
   const [isBootLoading, setIsBootLoading] = useState(true);
+  const [isRefreshingFlavors, setIsRefreshingFlavors] = useState(false);
   const [isRefreshingSteps, setIsRefreshingSteps] = useState(false);
   const [isRefreshingHistory, setIsRefreshingHistory] = useState(false);
   const [isRefreshingImages, setIsRefreshingImages] = useState(false);
@@ -200,14 +185,15 @@ export default function PromptChainTool() {
   const [isSavingFlavor, setIsSavingFlavor] = useState(false);
   const [isDeletingFlavor, setIsDeletingFlavor] = useState(false);
   const [isCreatingStep, setIsCreatingStep] = useState(false);
+  const [isSavingAllChanges, setIsSavingAllChanges] = useState(false);
   const [savingStepId, setSavingStepId] = useState('');
   const [deletingStepId, setDeletingStepId] = useState('');
   const [reorderingStepId, setReorderingStepId] = useState('');
   const [isGeneratingCaptions, setIsGeneratingCaptions] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState('');
-  const [activePanelMode, setActivePanelMode] = useState('select-add-humor-flavor');
-  const [renderedPanelMode, setRenderedPanelMode] = useState('select-add-humor-flavor');
+  const [activePanelMode, setActivePanelMode] = useState('modify-humor-flavor');
+  const [renderedPanelMode, setRenderedPanelMode] = useState('modify-humor-flavor');
   const [isModeContentVisible, setIsModeContentVisible] = useState(true);
   const [activeModal, setActiveModal] = useState(null);
 
@@ -291,6 +277,7 @@ export default function PromptChainTool() {
         activeModalPanelRef.current?.contains(target) ||
         createFlavorButtonRef.current?.contains(target) ||
         duplicateFlavorButtonRef.current?.contains(target) ||
+        flavorSelectorButtonRef.current?.contains(target) ||
         selectImageButtonRef.current?.contains(target) ||
         createStepButtonRef.current?.contains(target)
       ) {
@@ -305,13 +292,28 @@ export default function PromptChainTool() {
       }
     };
 
+    const scrollY = window.scrollY;
     const previousBodyOverflow = document.body.style.overflow;
+    const previousBodyPosition = document.body.style.position;
+    const previousBodyTop = document.body.style.top;
+    const previousBodyWidth = document.body.style.width;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+
     document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+    document.documentElement.style.overflow = 'hidden';
     window.addEventListener('mousedown', handlePointerDown);
     window.addEventListener('keydown', handleEscape);
 
     return () => {
       document.body.style.overflow = previousBodyOverflow;
+      document.body.style.position = previousBodyPosition;
+      document.body.style.top = previousBodyTop;
+      document.body.style.width = previousBodyWidth;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      window.scrollTo(0, scrollY);
       window.removeEventListener('mousedown', handlePointerDown);
       window.removeEventListener('keydown', handleEscape);
     };
@@ -342,12 +344,18 @@ export default function PromptChainTool() {
   }
 
   async function refreshFlavors() {
-    const payload = await requestJson('/api/admin/prompt-chain?resource=flavors', {}, 'Could not refresh humor flavors.');
-    const nextFlavors = Array.isArray(payload?.flavors) ? payload.flavors : [];
-    setFlavors(nextFlavors);
+    setIsRefreshingFlavors(true);
 
-    if (!nextFlavors.some((flavor) => String(flavor.id) === selectedFlavorId)) {
-      setSelectedFlavorId(nextFlavors[0] ? String(nextFlavors[0].id) : '');
+    try {
+      const payload = await requestJson('/api/admin/prompt-chain?resource=flavors', {}, 'Could not refresh humor flavors.');
+      const nextFlavors = Array.isArray(payload?.flavors) ? payload.flavors : [];
+      setFlavors(nextFlavors);
+
+      if (!nextFlavors.some((flavor) => String(flavor.id) === selectedFlavorId)) {
+        setSelectedFlavorId(nextFlavors[0] ? String(nextFlavors[0].id) : '');
+      }
+    } finally {
+      setIsRefreshingFlavors(false);
     }
   }
 
@@ -802,7 +810,93 @@ export default function PromptChainTool() {
     }
   }
 
-  const isSelectAddMode = renderedPanelMode === 'select-add-humor-flavor';
+  function handleRevertAllChanges() {
+    if (selectedFlavor) {
+      setEditFlavorForm({
+        description: String(selectedFlavor.description ?? ''),
+        slug: String(selectedFlavor.slug ?? ''),
+      });
+    }
+
+    const nextDraftsById = {};
+    for (const step of steps) {
+      nextDraftsById[String(step.id)] = stepToDraft(step);
+    }
+
+    setStepDraftsById(nextDraftsById);
+    setErrorMessage('');
+  }
+
+  async function handleSaveAllChanges() {
+    if (!selectedFlavorId) {
+      setErrorMessage('Select a humor flavor first.');
+      return;
+    }
+
+    if (!hasFlavorFormChanges && dirtyStepIds.length === 0) {
+      return;
+    }
+
+    setIsSavingAllChanges(true);
+    setErrorMessage('');
+
+    try {
+      if (hasFlavorFormChanges) {
+        const description = toDisplayText(editFlavorForm.description);
+        const slug = toDisplayText(editFlavorForm.slug);
+
+        if (!description || !slug) {
+          setErrorMessage('Flavor description and slug are required.');
+          return;
+        }
+
+        await requestJson(
+          '/api/admin/prompt-chain',
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              resource: 'flavors',
+              id: selectedFlavorId,
+              description,
+              slug,
+            }),
+          },
+          'Could not update humor flavor.'
+        );
+      }
+
+      for (const stepId of dirtyStepIds) {
+        const draft = stepDraftsById[stepId];
+        if (!draft) {
+          continue;
+        }
+
+        await requestJson(
+          '/api/admin/prompt-chain',
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              resource: 'steps',
+              id: stepId,
+              humor_flavor_id: selectedFlavorId,
+              ...draft,
+            }),
+          },
+          'Could not update humor flavor step.'
+        );
+      }
+
+      await Promise.all([
+        refreshFlavors(),
+        refreshSteps(selectedFlavorId),
+      ]);
+    } catch (error) {
+      setFieldError(error);
+    } finally {
+      setIsSavingAllChanges(false);
+    }
+  }
+
   const isModifyMode = renderedPanelMode === 'modify-humor-flavor';
   const isTestMode = renderedPanelMode === 'test-humor-flavor';
   const selectedModeIndex = MODE_OPTIONS.findIndex((option) => option.id === activePanelMode);
@@ -823,9 +917,104 @@ export default function PromptChainTool() {
         );
       })
     : flavors;
-  const selectedFlavorSummary = selectedFlavor
+  const selectedFlavorBubbleText = selectedFlavor
     ? `${selectedFlavor.slug} (id: ${selectedFlavor.id})`
-    : 'No humor flavor selected.';
+    : 'No flavor selected';
+  const hasFlavorFormChanges = Boolean(
+    selectedFlavor &&
+      (
+        editFlavorForm.description !== String(selectedFlavor.description ?? '') ||
+        editFlavorForm.slug !== String(selectedFlavor.slug ?? '')
+      )
+  );
+  const dirtyStepIds = steps
+    .map((step) => {
+      const stepId = String(step.id);
+      const draft = stepDraftsById[stepId] ?? stepToDraft(step);
+      const originalDraft = stepToDraft(step);
+      const hasChanges = Object.keys(originalDraft).some((field) => draft[field] !== originalDraft[field]);
+
+      return hasChanges ? stepId : null;
+    })
+    .filter(Boolean);
+  const hasAnyUnsavedChanges = hasFlavorFormChanges || dirtyStepIds.length > 0;
+  const renderFlavorSelectorPanel = () => (
+    <section className={`${styles.panel} ${styles.flavorSelectorPanel}`}>
+      <div className={styles.panelHeader}>
+        <h2 className={styles.panelTitle}>Select Humor Flavor</h2>
+        <div className={styles.panelHeaderActions}>
+          <button
+            ref={createFlavorButtonRef}
+            type="button"
+            className={styles.primaryButton}
+            onClick={() => setActiveModal('create-flavor')}
+            disabled={isCreatingFlavor}
+          >
+            Add Flavor
+          </button>
+          <button
+            ref={duplicateFlavorButtonRef}
+            type="button"
+            className={styles.primaryButton}
+            onClick={handleOpenDuplicateFlavorModal}
+            disabled={!selectedFlavorId || isDuplicatingFlavor}
+          >
+            {isDuplicatingFlavor ? 'Duplicating...' : 'Duplicate Selected'}
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => void refreshFlavors()}
+            disabled={isRefreshingFlavors}
+          >
+            {isRefreshingFlavors ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.panelColumn}>
+        <div className={styles.flavorSearchHeader}>
+          <label className={styles.fieldLabel} htmlFor="flavor-search-input">Search Flavors</label>
+          <p className={styles.sectionNote}>
+            {selectedFlavor
+              ? `Selected flavor: ${selectedFlavor.slug} (id: ${selectedFlavor.id})`
+              : 'Select a flavor to make it active in Modify/Test tabs.'}
+          </p>
+        </div>
+        <input
+          id="flavor-search-input"
+          value={flavorSearchTerm}
+          onChange={(event) => setFlavorSearchTerm(event.target.value)}
+          className={styles.input}
+          placeholder="Search by slug, description, or id"
+        />
+        <div className={styles.flavorList}>
+          {filteredFlavors.length > 0 ? (
+            filteredFlavors.map((flavor) => {
+              const isSelected = String(flavor.id) === selectedFlavorId;
+
+              return (
+                <button
+                  key={flavor.id}
+                  type="button"
+                  className={`${styles.flavorRow} ${isSelected ? styles.flavorRowSelected : ''}`}
+                  onClick={() => setSelectedFlavorId(String(flavor.id))}
+                >
+                  <span className={styles.flavorMain}>{flavor.slug}</span>
+                  <span className={styles.flavorSub}>{flavor.description}</span>
+                  <span className={styles.flavorId}>id: {flavor.id}</span>
+                </button>
+              );
+            })
+          ) : flavorSearchTerm.trim() ? (
+            <p className={styles.emptyText}>No flavors match your search.</p>
+          ) : (
+            <p className={styles.emptyText}>No humor flavors yet.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 
   return (
     <section className={styles.root}>
@@ -869,99 +1058,8 @@ export default function PromptChainTool() {
       ) : null}
 
       <div className={modeContentClassName} style={{ transitionDuration: `${MODE_FADE_DURATION_MS}ms` }}>
-        {isSelectAddMode ? (
-          <div className={styles.stackPanels}>
-            <section className={styles.panel}>
-              <div className={styles.panelHeader}>
-                <div className={styles.titleWithInfo}>
-                  <h2 className={styles.panelTitle}>Select/Add Humor Flavor</h2>
-                  <InfoHint
-                    label="Select/Add Flavor Help"
-                    description="Choose which flavor is active for modify/test modes. Add new flavors from the popup, and duplicate a selected flavor with all related steps."
-                  />
-                </div>
-                <div className={styles.panelHeaderActions}>
-                  <button type="button" className={styles.secondaryButton} onClick={() => void refreshFlavors()}>
-                    Refresh
-                  </button>
-                  <button
-                    ref={createFlavorButtonRef}
-                    type="button"
-                    className={styles.primaryButton}
-                    onClick={() => setActiveModal('create-flavor')}
-                    disabled={isCreatingFlavor}
-                  >
-                    Add Flavor
-                  </button>
-                  <button
-                    ref={duplicateFlavorButtonRef}
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={handleOpenDuplicateFlavorModal}
-                    disabled={!selectedFlavorId || isDuplicatingFlavor}
-                  >
-                    {isDuplicatingFlavor ? 'Duplicating...' : 'Duplicate Selected'}
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.noteWithInfo}>
-                <p className={styles.sectionNote}>
-                  {selectedFlavor
-                    ? `Selected flavor: ${selectedFlavor.slug} (id: ${selectedFlavor.id})`
-                    : 'Select a flavor to make it active in Modify/Test tabs.'}
-                </p>
-                <InfoHint
-                  label="Flavor Selection Help"
-                  description="The selected flavor here is the one used in Modify Humor Flavor and Test Humor Flavor tabs."
-                />
-              </div>
-
-              <div className={styles.panelColumn}>
-                <label className={styles.fieldLabel} htmlFor="flavor-search-input">Search Flavors</label>
-                <input
-                  id="flavor-search-input"
-                  value={flavorSearchTerm}
-                  onChange={(event) => setFlavorSearchTerm(event.target.value)}
-                  className={styles.input}
-                  placeholder="Search by slug, description, or id"
-                />
-                <div className={styles.flavorList}>
-                  {filteredFlavors.length > 0 ? (
-                    filteredFlavors.map((flavor) => {
-                      const isSelected = String(flavor.id) === selectedFlavorId;
-
-                      return (
-                        <button
-                          key={flavor.id}
-                          type="button"
-                          className={`${styles.flavorRow} ${isSelected ? styles.flavorRowSelected : ''}`}
-                          onClick={() => setSelectedFlavorId(String(flavor.id))}
-                        >
-                          <span className={styles.flavorMain}>{flavor.slug}</span>
-                          <span className={styles.flavorSub}>{flavor.description}</span>
-                          <span className={styles.flavorId}>id: {flavor.id}</span>
-                        </button>
-                      );
-                    })
-                  ) : flavorSearchTerm.trim() ? (
-                    <p className={styles.emptyText}>No flavors match your search.</p>
-                  ) : (
-                    <p className={styles.emptyText}>No humor flavors yet.</p>
-                  )}
-                </div>
-              </div>
-            </section>
-          </div>
-        ) : null}
-
         {isModifyMode ? (
           <div className={styles.stackPanels}>
-            <div className={styles.selectedFlavorBubble}>
-              <p className={styles.selectedFlavorLabel}>Selected Humor Flavor</p>
-              <p className={styles.selectedFlavorValue}>{selectedFlavorSummary}</p>
-            </div>
-
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <h2 className={styles.panelTitle}>Update Selected Flavor</h2>
@@ -1001,9 +1099,21 @@ export default function PromptChainTool() {
                   disabled={!selectedFlavorId}
                 />
 
-                <div className={styles.formActions}>
-                  <button type="submit" className={styles.primaryButton} disabled={!selectedFlavorId || isSavingFlavor}>
-                    {isSavingFlavor ? 'Saving...' : 'Save Flavor'}
+                <div className={`${styles.formActions} ${styles.centeredFormActions}`}>
+                  <button
+                    type="submit"
+                    className={styles.primaryButton}
+                    disabled={!selectedFlavorId || !hasFlavorFormChanges || isSavingFlavor || isSavingAllChanges}
+                  >
+                    {isSavingFlavor ? 'Saving...' : 'Save Changes'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={handleOpenDuplicateFlavorModal}
+                    disabled={!selectedFlavorId || isDuplicatingFlavor}
+                  >
+                    {isDuplicatingFlavor ? 'Duplicating...' : 'Duplicate Flavor'}
                   </button>
                   <button
                     type="button"
@@ -1019,13 +1129,7 @@ export default function PromptChainTool() {
 
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div className={styles.titleWithInfo}>
-                  <h2 className={styles.panelTitle}>Modify Humor Flavor</h2>
-                  <InfoHint
-                    label="Modify Flavor Help"
-                    description="Edit and reorder steps for the selected flavor. Step order executes top-to-bottom and directly changes caption output behavior."
-                  />
-                </div>
+                <h2 className={styles.panelTitle}>Modify Humor Flavor</h2>
                 <div className={styles.panelHeaderActions}>
                   <button
                     type="button"
@@ -1047,13 +1151,7 @@ export default function PromptChainTool() {
                 </div>
               </div>
 
-              <div className={styles.noteWithInfo}>
-                <p className={styles.sectionNote}>Use Move Up/Move Down for quick reordering, then save individual steps.</p>
-                <InfoHint
-                  label="Step Editing Help"
-                  description="You can edit prompts and ids directly in each card, then click Save Step to persist changes."
-                />
-              </div>
+              <p className={styles.sectionNote}>Use Move Up/Move Down for quick reordering, then save individual steps.</p>
 
               <div className={styles.panelColumn}>
                 <h3 className={styles.columnTitle}>Current Steps</h3>
@@ -1062,6 +1160,7 @@ export default function PromptChainTool() {
                     steps.map((step, index) => {
                       const stepId = String(step.id);
                       const draft = stepDraftsById[stepId] ?? stepToDraft(step);
+                      const hasStepChanges = dirtyStepIds.includes(stepId);
                       const isSaving = savingStepId === stepId;
                       const isDeleting = deletingStepId === stepId;
                       const isReordering = reorderingStepId === stepId;
@@ -1092,106 +1191,114 @@ export default function PromptChainTool() {
                             </button>
                           </div>
 
-                          <div className={styles.gridFields}>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-order-${stepId}`}>Order</label>
-                              <input
-                                id={`step-order-${stepId}`}
-                                className={styles.input}
-                                value={draft.order_by}
-                                onChange={(event) => handleStepDraftChange(stepId, 'order_by', event.target.value)}
-                                placeholder="Order"
-                              />
+                          <div className={styles.stepEditGrid}>
+                            <div className={`${styles.stepFieldStack} ${styles.stepTechnicalStack}`}>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-order-${stepId}`}>Order</label>
+                                <input
+                                  id={`step-order-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.order_by}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'order_by', event.target.value)}
+                                  placeholder="Order"
+                                />
+                              </div>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-model-${stepId}`}>LLM Model Id</label>
+                                <input
+                                  id={`step-model-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.llm_model_id}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_model_id', event.target.value)}
+                                  placeholder="Model Id"
+                                />
+                              </div>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-input-${stepId}`}>Input Type Id</label>
+                                <input
+                                  id={`step-input-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.llm_input_type_id}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_input_type_id', event.target.value)}
+                                  placeholder="Input Type Id"
+                                />
+                              </div>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-temp-${stepId}`}>Temperature</label>
+                                <input
+                                  id={`step-temp-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.llm_temperature}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_temperature', event.target.value)}
+                                  placeholder="e.g. 0.7"
+                                />
+                              </div>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-type-${stepId}`}>Step Type Id</label>
+                                <input
+                                  id={`step-type-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.humor_flavor_step_type_id}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'humor_flavor_step_type_id', event.target.value)}
+                                  placeholder="Step Type Id"
+                                />
+                              </div>
+                              <div>
+                                <label className={styles.fieldLabel} htmlFor={`step-output-${stepId}`}>Output Type Id</label>
+                                <input
+                                  id={`step-output-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.llm_output_type_id}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_output_type_id', event.target.value)}
+                                  placeholder="Output Type Id"
+                                />
+                              </div>
                             </div>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-temp-${stepId}`}>Temperature</label>
-                              <input
-                                id={`step-temp-${stepId}`}
-                                className={styles.input}
-                                value={draft.llm_temperature}
-                                onChange={(event) => handleStepDraftChange(stepId, 'llm_temperature', event.target.value)}
-                                placeholder="e.g. 0.7"
-                              />
-                            </div>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-model-${stepId}`}>LLM Model Id</label>
-                              <input
-                                id={`step-model-${stepId}`}
-                                className={styles.input}
-                                value={draft.llm_model_id}
-                                onChange={(event) => handleStepDraftChange(stepId, 'llm_model_id', event.target.value)}
-                                placeholder="Model Id"
-                              />
-                            </div>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-type-${stepId}`}>Step Type Id</label>
-                              <input
-                                id={`step-type-${stepId}`}
-                                className={styles.input}
-                                value={draft.humor_flavor_step_type_id}
-                                onChange={(event) => handleStepDraftChange(stepId, 'humor_flavor_step_type_id', event.target.value)}
-                                placeholder="Step Type Id"
-                              />
-                            </div>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-input-${stepId}`}>Input Type Id</label>
-                              <input
-                                id={`step-input-${stepId}`}
-                                className={styles.input}
-                                value={draft.llm_input_type_id}
-                                onChange={(event) => handleStepDraftChange(stepId, 'llm_input_type_id', event.target.value)}
-                                placeholder="Input Type Id"
-                              />
-                            </div>
-                            <div>
-                              <label className={styles.fieldLabel} htmlFor={`step-output-${stepId}`}>Output Type Id</label>
-                              <input
-                                id={`step-output-${stepId}`}
-                                className={styles.input}
-                                value={draft.llm_output_type_id}
-                                onChange={(event) => handleStepDraftChange(stepId, 'llm_output_type_id', event.target.value)}
-                                placeholder="Output Type Id"
-                              />
+
+                            <div className={`${styles.stepFieldStack} ${styles.stepPromptStack}`}>
+                              <div className={styles.stepPromptDescription}>
+                                <label className={styles.fieldLabel} htmlFor={`step-description-${stepId}`}>Description</label>
+                                <input
+                                  id={`step-description-${stepId}`}
+                                  className={styles.input}
+                                  value={draft.description}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'description', event.target.value)}
+                                  placeholder="What this step does"
+                                />
+                              </div>
+                              <div className={styles.stepPromptSystem}>
+                                <label className={styles.fieldLabel} htmlFor={`step-system-${stepId}`}>System Prompt</label>
+                                <textarea
+                                  id={`step-system-${stepId}`}
+                                  className={styles.textarea}
+                                  rows={6}
+                                  value={draft.llm_system_prompt}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_system_prompt', event.target.value)}
+                                  placeholder="Instruction for the model's behavior in this step"
+                                />
+                              </div>
+                              <div className={styles.stepPromptUser}>
+                                <label className={styles.fieldLabel} htmlFor={`step-user-${stepId}`}>User Prompt</label>
+                                <textarea
+                                  id={`step-user-${stepId}`}
+                                  className={styles.textarea}
+                                  rows={5}
+                                  value={draft.llm_user_prompt}
+                                  onChange={(event) => handleStepDraftChange(stepId, 'llm_user_prompt', event.target.value)}
+                                  placeholder="Prompt template that uses prior step output"
+                                />
+                              </div>
                             </div>
                           </div>
 
-                          <label className={styles.fieldLabel} htmlFor={`step-description-${stepId}`}>Description</label>
-                          <input
-                            id={`step-description-${stepId}`}
-                            className={styles.input}
-                            value={draft.description}
-                            onChange={(event) => handleStepDraftChange(stepId, 'description', event.target.value)}
-                            placeholder="What this step does"
-                          />
-
-                          <label className={styles.fieldLabel} htmlFor={`step-system-${stepId}`}>System Prompt</label>
-                          <textarea
-                            id={`step-system-${stepId}`}
-                            className={styles.textarea}
-                            rows={4}
-                            value={draft.llm_system_prompt}
-                            onChange={(event) => handleStepDraftChange(stepId, 'llm_system_prompt', event.target.value)}
-                            placeholder="Instruction for the model's behavior in this step"
-                          />
-
-                          <label className={styles.fieldLabel} htmlFor={`step-user-${stepId}`}>User Prompt</label>
-                          <textarea
-                            id={`step-user-${stepId}`}
-                            className={styles.textarea}
-                            rows={3}
-                            value={draft.llm_user_prompt}
-                            onChange={(event) => handleStepDraftChange(stepId, 'llm_user_prompt', event.target.value)}
-                            placeholder="Prompt template that uses prior step output"
-                          />
-
-                          <div className={styles.formActions}>
+                          <div className={`${styles.formActions} ${styles.stepSaveActions}`}>
                             <button
                               type="button"
                               className={styles.primaryButton}
                               onClick={() => void handleSaveStep(stepId)}
-                              disabled={isSaving || isDeleting || isReordering}
+                              disabled={!hasStepChanges || isSaving || isDeleting || isReordering || isSavingAllChanges}
                             >
-                              {isSaving ? 'Saving...' : 'Save Step'}
+                              {isSaving ? 'Saving...' : 'Save Changes'}
                             </button>
                             <button
                               type="button"
@@ -1216,34 +1323,24 @@ export default function PromptChainTool() {
 
         {isTestMode ? (
           <div className={styles.stackPanels}>
-            <div className={styles.selectedFlavorBubble}>
-              <p className={styles.selectedFlavorLabel}>Selected Humor Flavor</p>
-              <p className={styles.selectedFlavorValue}>{selectedFlavorSummary}</p>
-            </div>
-
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div className={styles.titleWithInfo}>
-                  <h2 className={styles.panelTitle}>Test Humor Flavor with Image Test Set</h2>
-                  <InfoHint
-                    label="Flavor Testing Help"
-                    description="Choose one shared test image, then run caption generation through the API pipeline for the selected flavor."
-                    align="right"
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => void refreshTestImages()}
-                  disabled={isRefreshingImages}
-                >
-                  {isRefreshingImages ? 'Refreshing...' : 'Refresh Images'}
-                </button>
+                <h2 className={styles.panelTitle}>Test Humor Flavor with Image Test Set</h2>
               </div>
 
               <div className={styles.panelSplit}>
                 <div className={styles.panelColumn}>
-                  <label className={styles.fieldLabel} htmlFor="open-test-image-picker">Select Test-Set Image</label>
+                  <div className={styles.testImageLabelRow}>
+                    <label className={styles.fieldLabel} htmlFor="open-test-image-picker">Select Test-Set Image</label>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={() => void refreshTestImages()}
+                      disabled={isRefreshingImages}
+                    >
+                      {isRefreshingImages ? 'Refreshing...' : 'Refresh'}
+                    </button>
+                  </div>
                   <button
                     id="open-test-image-picker"
                     ref={selectImageButtonRef}
@@ -1298,14 +1395,7 @@ export default function PromptChainTool() {
 
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div className={styles.titleWithInfo}>
-                  <h2 className={styles.panelTitle}>Flavor Output History</h2>
-                  <InfoHint
-                    label="Caption History Help"
-                    description="This reads recent stored model responses linked to the selected humor flavor so you can audit outputs over time."
-                    align="right"
-                  />
-                </div>
+                <h2 className={styles.panelTitle}>Flavor Output History</h2>
                 <button
                   type="button"
                   className={styles.secondaryButton}
@@ -1339,6 +1429,63 @@ export default function PromptChainTool() {
           </div>
         ) : null}
       </div>
+
+      {!isBootLoading && (isModifyMode || isTestMode) ? (
+        <button
+          ref={flavorSelectorButtonRef}
+          type="button"
+          className={styles.currentFlavorButton}
+          onClick={() => setActiveModal('select-flavor')}
+        >
+          <span className={styles.currentFlavorLabel}>Selected Flavor:</span>
+          <span className={styles.currentFlavorValue}>{selectedFlavorBubbleText}</span>
+        </button>
+      ) : null}
+
+	      {activeModal === 'select-flavor' ? (
+        <div className={styles.createStepModalRoot} role="dialog" aria-modal="true" aria-label="Select or add humor flavor">
+          <button
+            type="button"
+            aria-label="Close flavor selector"
+            className={styles.createStepModalBackdrop}
+            onClick={() => setActiveModal(null)}
+          />
+          <div className={styles.flavorSelectorModalContainer}>
+            <div className={styles.flavorSelectorPanelWrap} ref={activeModalPanelRef}>
+              <button
+                type="button"
+                aria-label="Close flavor selector"
+                className={styles.modalCloseButton}
+                onClick={() => setActiveModal(null)}
+              >
+                ×
+              </button>
+              {renderFlavorSelectorPanel()}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {hasAnyUnsavedChanges ? (
+        <div className={styles.floatingChangeActions}>
+          <button
+            type="button"
+            className={styles.saveAllChangesButton}
+            onClick={() => void handleSaveAllChanges()}
+            disabled={isSavingAllChanges}
+          >
+            {isSavingAllChanges ? 'Saving Changes...' : 'Save All Changes'}
+          </button>
+          <button
+            type="button"
+            className={styles.revertAllChangesButton}
+            onClick={handleRevertAllChanges}
+            disabled={isSavingAllChanges}
+          >
+            Revert All Changes
+          </button>
+        </div>
+      ) : null}
 
       {activeModal === 'create-flavor' ? (
         <div className={styles.createStepModalRoot} role="dialog" aria-modal="true" aria-labelledby="create-flavor-modal-title">

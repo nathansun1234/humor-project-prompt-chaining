@@ -25,7 +25,15 @@ export default function FloatingPageLabel({ text }) {
     <p
       className={`${styles.pageLabel} ${isHidden ? styles.pageLabelHidden : styles.pageLabelVisible}`}
     >
-      {text}
+      {text === 'Prompt Chain Tool' ? (
+        <>
+          Prompt Chain
+          <br />
+          Tool
+        </>
+      ) : (
+        text
+      )}
     </p>
   );
 }
